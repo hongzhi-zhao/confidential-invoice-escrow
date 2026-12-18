@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidential Invoice Escrow — FHE escrow-split payments</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; color: #1a1a2e; background: #f7f7fb; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .sub { color: #555; font-size: 16px; margin-bottom: 24px; }
+  .card { background: #fff; border: 1px solid #e3e3ee; border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+  .card h2 { font-size: 18px; margin: 0 0 12px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #e3e3ee; padding: 8px 10px; text-align: left; }
+  th { background: #f0f0f7; }
+  video { width: 100%; border-radius: 8px; background: #000; }
+  .note { background: #fff8e6; border: 1px solid #f0dfa8; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+  a { color: #3b4fd8; }
+  .flow { font-size: 15px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Confidential Invoice Escrow</h1>
+  <p class="sub">Escrow-split merchant invoice payments where amounts, shares and balances are FHE ciphertexts end to end — exact-payment checks run on ciphertexts. Built with Zama FHEVM, live on BSC testnet.</p>
+
+  <div class="card">
+    <h2>Live deployment (BSC testnet, chain 97)</h2>
+    <table>
+      <tr><th>Contract</th><td class="mono"><a href="https://testnet.bscscan.com/address/0x3d23f77c3a86745be062bd4b711af8d92509e599">0x3d23f77c3a86745be062bd4b711af8d92509e599</a></td></tr>
+      <tr><th>Deploy tx</th><td class="mono"><a href="https://testnet.bscscan.com/tx/0x36e51b81b6ce5dd3142d91e39f11261dff92b21fc02e420bd657d3733043a51c">0x36e51b81b6ce5dd3142d91e39f11261dff92b21fc02e420bd657d3733043a51c</a> (block 149189472)</td></tr>
+      <tr><th>Source</th><td><a href="https://github.com/hongzhi-zhao/confidential-invoice-escrow">github.com/hongzhi-zhao/confidential-invoice-escrow</a></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Demo video</h2>
+    <video controls preload="metadata" src="demo.mp4"></video>
+    <p style="font-size:14px;color:#555">2 min 50 s. Real test/demo output and contract source; balances shown are decrypted by their owners in the local FHE mock demo (see honesty notes below).</p>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <p class="flow">A merchant creates an invoice with a split rule (e.g. supplier 70% / logistics 20% / platform 10%). The invoice amount, each share and every balance are stored as FHE ciphertexts (<code>euint64</code> / <code>ebool</code>). Shares are computed homomorphically (<code>amount × bps / 10000</code>, remainder to the last share) so they always sum exactly to the invoice total.</p>
+    <p class="flow">Payment uses <code>FHE.eq</code> + <code>FHE.ge</code> + <code>FHE.select</code>: the exact-amount and coverage checks run on ciphertexts. Pay the wrong amount or lack the balance and zero moves — with no on-chain tell distinguishing the two. Inside the release window the buyer can refund; after it, recipients claim. ACL grants let each party decrypt only their own values.</p>
+  </div>
+
+  <div class="card">
+    <h2>Demo flow (real run, owner-decrypted balances)</h2>
+    <table>
+      <tr><th>Step</th><th>Result</th></tr>
+      <tr><td>Buyer demo balance</td><td>1000</td></tr>
+      <tr><td>Invoice created (amount encrypted; 70/20/10 splits are public rules)</td><td>—</td></tr>
+      <tr><td>Buyer pays exact amount</td><td>buyer balance 900</td></tr>
+      <tr><td>Supplier share refunded in-window</td><td>buyer balance 970</td></tr>
+      <tr><td>Logistics claims after window</td><td>20</td></tr>
+      <tr><td>Platform claims after window</td><td>10</td></tr>
+      <tr><td>Supplier balance</td><td>0 (share was refunded)</td></tr>
+    </table>
+    <p style="font-size:14px">Full output: <a href="demo-output.txt">docs/demo-output.txt</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Tests (local FHEVM mock coprocessor)</h2>
+    <table>
+      <tr><th>Test</th><th>Status</th></tr>
+      <tr><td>Encrypted shares sum exactly to the invoice total</td><td>pass</td></tr>
+      <tr><td>Zero funds move when payment amount does not match</td><td>pass</td></tr>
+      <tr><td>Zero funds move when buyer balance cannot cover</td><td>pass</td></tr>
+      <tr><td>Invalid split rules and non-party callers rejected</td><td>pass</td></tr>
+      <tr><td>Pay exact amount → in-window refund → post-window claims</td><td>pass</td></tr>
+    </table>
+    <p style="font-size:14px">Full output: <a href="test-output.txt">docs/test-output.txt</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Honesty notes — what is real and what is demo</h2>
+    <div class="note">
+      <ul style="margin:0;padding-left:18px;line-height:1.7">
+        <li>The contract above is really deployed on BSC testnet (chain 97) and verifiable on BscScan.</li>
+        <li>Balances in the demo flow and video come from the local FHEVM <b>mock</b> coprocessor run, decrypted by their owners for display. On-chain, every amount exists only as an FHE ciphertext.</li>
+        <li>The token layer is a confidential ledger inside the contract plus a testnet <code>demoMint</code> faucet. The production path is ERC-7984 (cUSDC); that integration is scoped, not built.</li>
+        <li>Amounts must stay below 2^50 minor units (euint64 headroom for <code>amount × 10000</code>).</li>
+        <li>Testnet only; no real funds involved.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Run it yourself</h2>
+    <p class="mono">npm install<br>npm test&nbsp;&nbsp;# 5 tests on the local FHEVM mock<br>npm run demo&nbsp;&nbsp;# end-to-end walkthrough, prints owner-decrypted balances</p>
+    <p style="font-size:14px">Design notes: <a href="demo-outline.md">docs/demo-outline.md</a> · <a href="https://github.com/hongzhi-zhao/confidential-invoice-escrow#readme">README</a></p>
+  </div>
+</div>
+</body>
+</html>
