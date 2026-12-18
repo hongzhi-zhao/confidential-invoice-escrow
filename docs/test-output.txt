@@ -1,0 +1,21 @@
+
+> fhevm-hardhat-template@0.0.0 test
+> hardhat test
+
+No contracts to compile
+
+Running Solidity tests
+
+
+Running node:test tests
+
+  ConfidentialInvoiceEscrow
+    ✔ computes encrypted shares that sum exactly to the invoice total (13605ms)
+    ✔ moves zero funds when the payment amount does not match the invoice (3512ms)
+    ✔ moves zero funds when the buyer balance cannot cover the invoice (2342ms)
+    ✔ rejects invalid split rules and non-party callers (1571ms)
+    ✔ pays the exact amount, refunds in-window, then claims after the window (10384ms)
+
+
+5 passing (5 nodejs)
+

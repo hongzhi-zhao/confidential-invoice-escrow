@@ -1,0 +1,16 @@
+import { createWalletClient, createPublicClient, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { readFileSync } from 'fs';
+const key = JSON.parse(readFileSync('.deployer-key.json','utf8')).privateKey;
+const art = JSON.parse(readFileSync('artifacts/contracts/ConfidentialInvoiceEscrow.sol/ConfidentialInvoiceEscrow.json','utf8'));
+const chain = { id: 97, name: 'BSC Testnet', nativeCurrency: {name:'tBNB',symbol:'tBNB',decimals:18}, rpcUrls: { default: { http: ['https://bsc-testnet.publicnode.com'] } } };
+const account = privateKeyToAccount(key.startsWith('0x')?key:'0x'+key);
+const pub = createPublicClient({ chain, transport: http() });
+const wallet = createWalletClient({ account, chain, transport: http() });
+console.log('deployer', account.address);
+const bal = await pub.getBalance({ address: account.address });
+console.log('balance', bal.toString());
+const hash = await wallet.deployContract({ abi: art.abi, bytecode: art.bytecode });
+console.log('tx', hash);
+const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 180000 });
+console.log('status', receipt.status, 'contract', receipt.contractAddress, 'block', receipt.blockNumber.toString(), 'gasUsed', receipt.gasUsed.toString());

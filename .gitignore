@@ -1,0 +1,7 @@
+node_modules/
+artifacts/
+cache/
+ignition/deployments/
+*.tsbuildinfo
+.env*
+.deployer-key.json

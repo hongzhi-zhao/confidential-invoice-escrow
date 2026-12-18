@@ -1,0 +1,10 @@
+
+ConfidentialInvoiceEscrow deployed at 0x5fbdb2315678afecb367f032d93f642f64180aa3
+[1] buyer demo balance: 1000
+[2] invoice #0 created (amount encrypted; splits 70/20/10 are public rules)
+[3] buyer paid; buyer balance: 900
+[4] supplier share refunded in-window; buyer balance: 970
+[5] logistics claimed: 20
+[5] platform claimed:  10
+[5] supplier balance:  0 (share was refunded)
+Demo complete. On-chain, every amount above exists only as FHE ciphertext.
